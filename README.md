@@ -9,6 +9,11 @@ tickets aside so you can see whether training improved accuracy.
 You keep the model and the JSON spec that describes how to train it.
 When your rules change, edit the spec and rerun the pipeline on your laptop.
 
+[**Try the ticket routing demo on Hugging Face →**](https://huggingface.co/spaces/tunedtensor/tt-ticket-router)
+
+Compare predictions on 30 held-out tickets before and after fine-tuning.
+Start with ticket 20 to see where the two runs disagreed. No installation required.
+
 ## Install
 
 With [Node.js 22.19+](https://nodejs.org/) installed, run
