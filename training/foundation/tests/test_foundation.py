@@ -37,7 +37,7 @@ from data import (
     train_tokenizer,
     iter_corpus_documents,
 )
-from model import FoundationGPT, derived_heads, derived_width, generate, model_config_from_depth, save_model
+from model import Decoder, FoundationGPT, derived_heads, derived_width, generate, model_config_from_depth, save_model
 
 
 class FoundationOutputTests(unittest.TestCase):
@@ -149,6 +149,90 @@ class FoundationModelTests(unittest.TestCase):
 
         self.assertEqual(output.tolist(), [[1, 2, 7, 5]])
         self.assertEqual(model.calls, 2)
+
+
+class FoundationDecodeTests(unittest.TestCase):
+    def setUp(self) -> None:
+        with torch.random.fork_rng(devices=[]), torch.no_grad():
+            torch.manual_seed(42)
+            self.model = FoundationGPT(model_config_from_depth(2, vocab_size=32, sequence_length=6)).eval()
+            # Avoid saturating the tied output projection with the last input token.
+            self.model.tok_emb.weight.mul_(0.02)
+            self.model.pos_emb.weight.mul_(0.02)
+        self.tokens = torch.tensor([[1, 2, 3, 4, 5, 6, 7, 8], [8, 7, 6, 5, 4, 3, 2, 1]])
+
+    @torch.no_grad()
+    def test_batched_logits_match_full_window_before_and_after_rollover(self) -> None:
+        for device in (["cpu", "cuda"] if torch.cuda.is_available() else ["cpu"]):
+            with self.subTest(device=device):
+                model = self.model.to(device)
+                decode = Decoder(model, prompt_length=3, max_new_tokens=6, use_cache=True)
+                for end in range(3, 9):
+                    tokens = self.tokens[:, :end].to(device)
+                    expected = model(tokens[:, -6:])[:, -1, :]
+                    torch.testing.assert_close(decode(tokens), expected, rtol=1e-5, atol=1e-6)
+
+    def test_cache_is_inference_only_and_bounded_by_the_request(self) -> None:
+        decode = Decoder(self.model, prompt_length=2, max_new_tokens=3, use_cache=True)
+        with self.assertRaisesRegex(ValueError, "without gradients"):
+            decode(self.tokens[:, :2])
+        with torch.no_grad():
+            self.model.train()
+            with self.assertRaisesRegex(ValueError, "evaluation"):
+                decode(self.tokens[:, :2])
+            self.model.eval()
+            decode(self.tokens[:, :2])
+            keys = [layer.keys for layer in decode.cache]
+            decode(self.tokens[:, :3])
+            for layer, original in zip(decode.cache, keys, strict=True):
+                self.assertIs(layer.keys, original)
+                self.assertEqual(layer.keys.size(2), 4)
+                self.assertEqual(layer.values.shape, layer.keys.shape)
+                self.assertEqual(layer.length, 3)
+
+    def test_both_loops_process_only_new_tokens_until_positions_shift(self) -> None:
+        widths = [[] for _ in self.model.blocks]
+        for i, block in enumerate(self.model.blocks):
+            block.attn.qkv.register_forward_pre_hook(lambda _, args, i=i: widths[i].append(args[0].size(1)))
+        prompt = self.tokens[:, :3]
+        generate(self.model, prompt, 6)
+        rl.sample_rollout(self.model, prompt, 6, generator=torch.Generator().manual_seed(7))
+        self.assertEqual(widths, [[3, 1, 1, 1, 6, 6] * 2] * 2)
+
+    def test_greedy_and_seeded_rollout_match_uncached(self) -> None:
+        for length in (1, 3, 6, 8):
+            prompt = self.tokens[:, :length]
+            with self.subTest(length=length):
+                expected = generate(self.model, prompt, 5, use_cache=False)
+                self.assertTrue(torch.equal(generate(self.model, prompt, 5), expected))
+                samples = [
+                    rl.sample_rollout(self.model, prompt, 5, temperature=0.7,
+                                      generator=torch.Generator().manual_seed(17), use_cache=enabled)
+                    for enabled in (True, False)
+                ]
+                self.assertTrue(torch.equal(*samples))
+
+    def test_greedy_stops_finished_rows_independently(self) -> None:
+        prompt = self.tokens[:, :2]
+        logits = torch.zeros(3, 2, 1, 32)
+        logits[:, 0, 0, 4] = 1
+        logits[0, 0, 0, 5] = 2
+        logits[:, 1, 0, 7] = 1
+        logits[2, 1, 0, 5] = 2
+        with patch.object(self.model.lm_head, "forward", side_effect=list(logits)):
+            result = generate(self.model, prompt, 5, stop_token_id=5)
+        self.assertEqual(result[:, 2:].tolist(), [[5, 5, 5], [7, 7, 5]])
+
+    def test_rollout_leaves_training_and_checkpoint_state_unchanged(self) -> None:
+        before = set(self.model.state_dict())
+        sampled = rl.sample_rollout(self.model, self.tokens[:, :2], 3, generator=torch.Generator().manual_seed(1))
+        self.assertEqual(set(self.model.state_dict()), before)
+        self.model.train()
+        logits = self.model(sampled[:, :-1], logits_to_keep=3)
+        selected = logits.log_softmax(-1).gather(-1, sampled[:, 2:].unsqueeze(-1))
+        rl.policy_gradient_loss(selected, reward=1.0).backward()
+        for block in self.model.blocks:
+            self.assertGreater(block.attn.qkv.weight.grad.abs().sum().item(), 0.0)
 
 
 class FoundationEvaluationTests(unittest.TestCase):
