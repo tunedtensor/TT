@@ -2,20 +2,20 @@ import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import torch
 
 from transformers import AutoConfig, AutoModelForCausalLM
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from compression_codec import decode, encode, export, load
+from compression_codec import decode, encode, export, load, restore_int4
 
 
 class CodecTest(unittest.TestCase):
     def test_fast_loader_matches_training_and_preserves_tied_weights(self):
         cfg = AutoConfig.for_model(
-            "qwen3_5_text", vocab_size=256, hidden_size=128, intermediate_size=256,
+            "qwen3_5_text", vocab_size=4112, hidden_size=128, intermediate_size=256,
             num_hidden_layers=2, num_attention_heads=2, num_key_value_heads=1, head_dim=64,
             linear_key_head_dim=64, linear_value_head_dim=64, linear_num_key_heads=2,
             linear_num_value_heads=2, layer_types=["linear_attention", "full_attention"],
@@ -25,7 +25,17 @@ class CodecTest(unittest.TestCase):
         with TemporaryDirectory() as root:
             path = Path(root) / "model"
             export(teacher, Mock(), path, ternary=True)
-            normal = load(path, device="cpu")
+            embedding = teacher.model.embed_tokens.weight.detach()
+            expected = decode(encode(embedding), embedding.shape)
+            with patch("compression_codec.decode", wraps=decode) as calls:
+                normal = load(path, device="cpu")
+            # The embedding spans a full chunk and a tail, with two groups per row.
+            shapes = [args[1] for args, _ in calls.call_args_list]
+            self.assertIn((4096, 128), shapes)
+            self.assertIn((16, 128), shapes)
+            self.assertNotIn(embedding.shape, shapes)
+            self.assertIs(normal.lm_head.weight, normal.model.embed_tokens.weight)
+            self.assertTrue(torch.equal(expected.view(torch.uint8), normal.lm_head.weight.view(torch.uint8)))
             with torch.inference_mode():
                 fast = load(path, device="cpu")
                 self.assertIs(fast.lm_head.weight, fast.model.embed_tokens.weight)
@@ -34,6 +44,12 @@ class CodecTest(unittest.TestCase):
                     self.assertEqual(original.keys(), reloaded.keys())
                     for name, tensor in original.items():
                         self.assertTrue(torch.equal(tensor, reloaded[name]), name)
+
+    def test_int4_restore_rejects_extra_packed_groups(self):
+        fields = encode(torch.zeros(129, 128))
+        dst = torch.empty(128, 128, dtype=torch.bfloat16)
+        with self.assertRaisesRegex(ValueError, "INT4 group count"):
+            restore_int4(dst, fields, stage=False)
 
     def test_integer_grid(self):
         x = torch.arange(16).repeat(128, 4).bfloat16()
