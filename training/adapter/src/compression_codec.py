@@ -49,6 +49,23 @@ def decode(data, shape):
     return (q * data["scale"] + data.get("offset", 0)).view(shape).bfloat16()
 
 
+def _to_device(fields, device, stage):
+    return {k: (v.clone() if stage else v).to(device) for k, v in fields.items()}
+
+
+def restore_int4(weight, fields, *, stage):
+    # Slice the packed groups before transfer so GPU scratch stays bounded.
+    groups_per_row = weight.shape[1] // 64
+    if weight.shape[1] % 64 or any(len(t) != len(weight) * groups_per_row for t in fields.values()):
+        raise ValueError("Unexpected INT4 group count")
+    for start in range(0, len(weight), 4096):
+        dst = weight[start : start + 4096]
+        groups = slice(start * groups_per_row, (start + len(dst)) * groups_per_row)
+        block = {k: t[groups] for k, t in fields.items()}
+        block = _to_device(block, weight.device, stage)
+        dst.copy_(decode(block, dst.shape))
+
+
 def encode(weight, ternary=False):
     if weight.ndim != 2 or weight.shape[0] < 128:
         return {"raw": weight.cpu()}
@@ -105,7 +122,11 @@ def load(folder: Path, distilled=False, device="cuda"):
     # on direct GPU transfers from the mapped safetensors file.
     stage = torch.device(device).type == "cuda" and torch.cuda.get_device_properties(device).is_integrated
     for name, weight in model.named_parameters():
-        fields = {k: (v.clone() if stage else v).to(device) for k, v in by_name.pop(name).items()}
+        fields = by_name.pop(name)
+        if weight is model.model.embed_tokens.weight and "int4" in fields and name + "/A" not in residual:
+            restore_int4(weight, fields, stage=stage)
+            continue
+        fields = _to_device(fields, device, stage)
         w = decode(fields, weight.shape)
         if name + "/A" in residual:
             a = residual.pop(name + "/A").to(device).float()

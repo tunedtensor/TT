@@ -5,7 +5,7 @@ import json
 
 import torch
 from benchmark import _predict_mc_choices
-from compression_codec import decode, encode
+from compression_codec import encode, restore_int4
 from memory_guard import GIB, MemoryGuard, host_memory
 from model_contract import check_weight_storage
 from safetensors.torch import load_file, save_file
@@ -91,16 +91,6 @@ def export(teacher, tok, folder, guard):
     return {"teacher_bytes": original, "packed_bytes": sum((folder / f).stat().st_size for f in files)}
 
 
-def restore_int4(weight, fields, device):
-    # Large untied vocabulary matrices would need tens of GB of decode scratch.
-    per_row = weight.shape[1] // 64
-    for start in range(0, weight.shape[0], 4096):
-        dst = weight[start : start + 4096]
-        rows = slice(start * per_row, (start + len(dst)) * per_row)
-        block = {k: t[rows].clone().to(device) for k, t in fields.items()}
-        dst.copy_(decode(block, dst.shape))
-
-
 @torch.no_grad()
 def load_student(folder, guard, device="cuda"):
     cfg = AutoConfig.from_pretrained(folder, local_files_only=True)
@@ -126,7 +116,7 @@ def load_student(folder, guard, device="cuda"):
             if "raw" in fields:
                 weight.copy_(fields["raw"].clone())
                 continue
-            restore_int4(weight, fields, device)
+            restore_int4(weight, fields, stage=True)
     if weights:
         raise ValueError("Incomplete Muse checkpoint")
     return model
