@@ -6,7 +6,10 @@
 
 Include the TT version, install method, operating system, affected command, expected and observed behaviour, and potential impact. Use a minimal synthetic example. Remove credentials, prompts, records, model weights, cloud identifiers, local paths and private logs. If a credential has been exposed, revoke or rotate it with the issuer.
 
-We prioritise fixes for the latest stable version. Reports about older versions and pre-releases are welcome. Maintainers can discuss impact, mitigations, disclosure timing and credit with you through the private report.
+We support the latest stable release until its successor ships. Older versions
+then stop receiving security updates. We welcome reports about all versions.
+See the [support, access and remediation policy](docs/security-policy.md) and
+[threat model](docs/security-review.md).
 
 ## Coordinated disclosure
 
@@ -58,3 +61,5 @@ npm run test:cli -- src/__tests__/agent-approval.test.ts src/__tests__/agent-com
 ```
 
 These tests use fixtures. They do not verify your provider, cloud account or deployed host.
+
+Maintainers must scope the npm publishing token to this package and expose it only to the publish step. Prefer trusted publishing when configured. Review GitHub organisation and npm owners together.
