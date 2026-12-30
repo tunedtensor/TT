@@ -53,5 +53,21 @@ class PolicyTest(unittest.TestCase):
             self.assertEqual(purl("pypi", "Test_Lib", "1+cpu"), "pkg:pypi/test-lib@1%2Bcpu")
 
 
+    def test_non_impact_requires_versioned_evidence(self):
+        from vex import check, create
+
+        doc = create("1.0.0", "TEST-1", "pkg:npm/test@1.0", "test reviewer",
+                     "component_not_present", "Excluded from this build",
+                     "https://example.org/fixture")
+        check(doc)
+        statement = doc["statements"][0]
+        statement["products"][0]["subcomponents"][0]["@id"] = "pkg:npm/test@*"
+        with self.assertRaises(ValueError):
+            check(doc)
+        statement["impact_statement"] = ""
+        with self.assertRaisesRegex(ValueError, "Explain"):
+            check(doc)
+
+
 if __name__ == "__main__":
     unittest.main()
