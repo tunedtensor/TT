@@ -83,7 +83,7 @@ jobs:
           for env in serving; do
             args=(--upgrade-package 'transformers>=5.25.0,<5.26.0')
             if [[ "$env" == serving ]]; then
-              args+=(--upgrade-package 'dnspython>=2.9.2' --upgrade-package 'orjson>=3.13.1')
+              args+=(--upgrade-package 'dnspython>=2.9.2')
             fi
             uv lock --directory "training/$env" "${args[@]}"
             git diff --stat -- "training/$env/uv.lock"
