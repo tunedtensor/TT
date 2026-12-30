@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.38.1] - 2026-12-30
+
+### Changed
+
+- Load Qwen3.5 INT4 embeddings in smaller chunks to reduce peak memory use.
+- Reuse attention keys and values during foundation generation and reinforcement learning rollouts. When the context window slides, the decoder recomputes the full window.
+
+### Security
+
+- Publish the tested npm archive with provenance in a separate job. The packaging and test jobs have no npm publishing credentials.
+- Add GitHub attestations for the Windows installer, checksum and WinGet archive. See [how to verify downloads](SECURITY.md#verify-windows-downloads).
+
 ## [0.38.0] - 2026-12-26
 
 ### Added
