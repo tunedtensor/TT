@@ -29,3 +29,22 @@ The assessment prioritises routine handling of untrusted inputs and the reach of
 | Maintainer → [release workflow](../.github/workflows/publish.yml) → npm and GitHub downloads | High impact across installations. Altered packages could run on every user's machine. | A release tag must match the package version. Separate jobs attest Windows files, publish the prepared npm archive with provenance and upload the same Windows files. Verify each download against its tag. A compromised maintainer or build input still requires investigation. |
 
 Use a fresh version for every release. Summarise functional and security changes, affected versions, mitigations and upgrade instructions in the release notes. Confirm [verification](../SECURITY.md#verify-a-package) on the published bytes before citing a release as signed.
+
+## Threat model for the CLI and release pipeline
+
+The operator controls the workspace and approved actions. Treat imported model
+files, datasets, generated commands, provider responses and network clients as
+untrusted. The host OS, chosen execution environment, release workflow and any
+remote host given plaintext training data are in the trusted base.
+
+| Boundary and critical path | Threat and impact | Required defence and verification |
+| --- | --- | --- |
+| Provider → tool proposal → local execution | A stale approval authorises a different command or workspace. High impact. | Bind consent to the reviewed action and reject changes or replay. Run [approval](../src/__tests__/agent-approval.test.ts) and [command](../src/__tests__/agent-command-action.test.ts) tests. |
+| Project input → Python worker → local artifacts | Untrusted scripts, model code or paths modify files or disclose training data. High impact. | Inspect provenance, isolate external code, limit inputs and test [artifact handling](../test/local-runtime/artifacts.test.ts). A dry run does not sandbox code. |
+| Operator → SSH transfer → GPU host | A wrong destination or incomplete teardown exposes the dataset or consumes budget. High impact. | Verify host identity and transfer scope. Run [GPU executor tests](../src/__tests__/gpu-executor.test.ts) and independently confirm instance shutdown and storage deletion. Local tests cannot verify cloud state. |
+| Network client → inference service | Unauthorised remote inference discloses prompts or exhausts GPU memory. High impact. | Bind to loopback by default, review the [serving configuration](local-runtime/serving.md) and confirm the listening address before exposing a model. A shared host remains a trust boundary. |
+| Dependency registries → package → installer | Runtime dependency resolution diverges from the build lock or an installer is substituted. High impact. | Inspect the installed Windows tree, include the private Node runtime version, verify the exact archive and installer hashes, check signed provenance and exercise the Windows installation tests. Review differences from the lock before release. |
+
+The maintainer must revisit affected rows for major changes to specs, approvals,
+providers, transport or packaging. Record residual exposure and test evidence on
+the PR. Pause publication on any failure of the approval or isolation boundary.

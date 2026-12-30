@@ -234,6 +234,14 @@ the remaining steps toward the full conversational product promise.
 
 ## Contributing
 
+Every major change must add or update automated tests in the same pull request.
+This includes new behaviour, interfaces, storage formats, permissions, dependencies
+that change runtime behaviour and release tooling. Cover the expected result and a
+failure or boundary case. Describe the tests and any platform gaps on the PR.
+Follow the [security policy](security-policy.md) before requesting access,
+merging changes or publishing a release.
+
+
 TT is community-driven. Bug reports, model and hardware compatibility
 results, documentation fixes and pull requests are welcome at
 [github.com/tunedtensor/TT](https://github.com/tunedtensor/TT).
