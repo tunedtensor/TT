@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from gate import evaluate, malware
-from inventory import build, inventory, purl
+from inventory import build, inventory, purl, release
 
 
 class PolicyTest(unittest.TestCase):
@@ -52,6 +52,23 @@ class PolicyTest(unittest.TestCase):
                              "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
             self.assertEqual(purl("pypi", "Test_Lib", "1+cpu"), "pkg:pypi/test-lib@1%2Bcpu")
 
+    def test_lock_inventory_covers_release_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = Path(tmp)
+            version = json.loads(Path("package.json").read_bytes())["version"]
+            (dist / "cli.tgz").write_bytes(b"fixture")
+            release(dist)
+            (dist / f"tuned-tensor-cli-{version}-windows-x64.exe").write_bytes(b"fixture")
+            payload = dist / "payload.json"
+            payload.write_text(json.dumps({"node": "22.0.0", "packages": [
+                {"name": "fixture", "version": "1.0.0"}]}))
+            release(dist, payload)
+            self.assertEqual(len(list(dist.glob("*.cdx.json"))), 2)
+            bom = json.loads((dist / f"tt-{version}-windows-x64.cdx.json").read_bytes())
+            ids = {row.get("purl", "") for row in bom["components"]}
+            self.assertIn("pkg:generic/node@22.0.0", ids)
+            self.assertIn("pkg:npm/fixture@1.0.0", ids)
+            self.assertTrue(any(p.startswith("pkg:pypi/") for p in ids))
 
     def test_non_impact_requires_versioned_evidence(self):
         from vex import check, create

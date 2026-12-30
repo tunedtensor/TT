@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Security
+
+- Publish signed CycloneDX inventories with releases. Document [support windows,
+  credential handling and remediation deadlines](docs/security-policy.md).
+- Run dependency, licence, malware and static checks in CI and before packaging.
+- Update the four locked Python environments to Transformers 5.27.1. Upgrade
+  serving to vLLM 0.36.0 and dnspython 2.9.2 to remove the old orjson dependency
+  and address dependency advisories. The next serving launch uses a fresh cache.
+
 ## [0.38.1] - 2026-12-30
 
 ### Changed
