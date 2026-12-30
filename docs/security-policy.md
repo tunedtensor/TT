@@ -68,3 +68,51 @@ Reassess on any relevant change and supersede stale statements. Never claim an
 unassessed issue is harmless. VEX cannot waive malware or licensing restrictions.
 For a static analysis false positive, document the specific code path and a regression
 test. Change the rule only after validating both positive and negative fixtures.
+
+## How to reproduce the checks
+
+From the repository root, use Python 3.12, Trivy 0.77.0 and Semgrep 1.189.0.
+Run in a clean checkout. The [CI action](../.github/actions/security/action.yml)
+is the executable reference. It uses read access and sends only public package names,
+ecosystems and versions to OSV for malware checks. Keep private dependency coordinates
+out of public lockfiles. Trivy downloads advisory data. Semgrep uses local rules.
+
+~~~sh
+checks=.github/actions/security
+python3 -B "$checks/test_policy.py"
+python3 -B "$checks/vex.py" --check
+report=$(mktemp)
+trivy fs --scanners vuln,license --include-dev-deps --list-all-pkgs \
+  --ignorefile /dev/null --format json --output "$report" .
+python3 -B "$checks/gate.py" "$report"
+semgrep scan --metrics=off --disable-version-check --config "$checks/rules.yml" --disable-nosem --error .
+~~~
+
+Require a successful exit from every command. The synthetic blocking cases in the
+unit tests are expected. Inspect the scanner results separately. Trivy's Forbidden
+licence category is blocking. Its coverage depends on package metadata. Review
+unclassified licences and dependencies without metadata manually. OSV matches
+known MAL records and cannot rule out new malware. CodeQL provides additional
+analysis. The blocking Semgrep policy covers the specific source patterns in
+[rules.yml](../.github/actions/security/rules.yml). Neither tool proves code is safe.
+
+See the [OpenVEX register](vex/README.md) for non-impact assessments. Each release
+comes from this repository. Third-party dependencies are external inputs. If a
+project-owned repository begins contributing code to a release, document the
+boundary and enforce equivalent controls there before shipping.
+
+## TT release evidence
+
+The required ci (22) job checks the npm lock and each training and serving uv
+lock. Run these checks on the exact proposed tag before publishing a GitHub
+release. Publication triggers another check before the Windows build and npm
+publish. It cannot retract an already published GitHub release page.
+
+For new releases verify tt-VERSION-npm.cdx.json and tt-VERSION-windows-x64.cdx.json
+with the [release workflow identity](../SECURITY.md#verify-a-package). Match the
+SHA-256 file component to the installer or the tarball from npm pack for the exact
+published version. The build calls the latter cli.tgz. Both inventories include
+the lockfile union, including build tools, optional environments and alternate
+platforms. The Windows inventory additionally records the installed npm tree
+and bundled Node version. It excludes user models, datasets and drivers. Review
+the resolved tree against the lock before release.
