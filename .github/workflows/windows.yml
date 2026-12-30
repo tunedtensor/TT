@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/windows.yml'
+      - '.github/actions/security/**'
       - '.github/workflows/publish.yml'
       - 'packaging/windows/**'
       - 'scripts/*.ps1'
@@ -115,6 +116,7 @@ jobs:
           path: |
             windows-dist/*.exe
             windows-dist/*.exe.sha256
+            windows-dist/payload.json
             windows-dist/manifests/**
           if-no-files-found: error
 
@@ -122,10 +124,15 @@ jobs:
     needs: windows
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: windows-package
           path: windows-dist
+      - name: Inventory the installer payload and locked inputs
+        run: python3 -B .github/actions/security/inventory.py windows-dist --payload windows-dist/payload.json
       - name: Verify the installer and stage only public downloads
         working-directory: windows-dist
         run: |
@@ -137,7 +144,7 @@ jobs:
           [[ "$installer" =~ ^tuned-tensor-cli-[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?-windows-x64\.exe$ ]]
           sha256sum "$installer" | diff -i - <(tr -d '\r' < "$installer.sha256")
           mkdir public
-          cp "$installer" "$installer.sha256" public/
+          cp "$installer" "$installer.sha256" tt-*-windows-x64.cdx.json public/
           if [[ "$installer" =~ ^tuned-tensor-cli-[0-9]+\.[0-9]+\.[0-9]+-windows-x64\.exe$ ]]; then
             zip -qr public/winget-manifests.zip manifests
           else

@@ -50,6 +50,8 @@ try {
     Remove-Item (Join-Path $payload 'tt'), (Join-Path $payload 'tt.ps1') -ErrorAction SilentlyContinue
     Copy-Item (Join-Path $repo 'packaging\windows\tt.cmd') $payload
     '{"manager":"windows-installer"}' | Set-Content (Join-Path $payload 'tt-install.json') -Encoding Ascii
+    & $node (Join-Path $repo '.github\actions\security\payload.cjs') $payload (Join-Path $output 'payload.json')
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot inventory the Windows installer payload.' }
     & $compiler "/DVersion=$version" "/DPayload=$payload" "/DOutput=$output" (Join-Path $repo 'packaging\windows\installer.iss')
     if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
     $installer = Join-Path $output "tuned-tensor-cli-$version-windows-x64.exe"
