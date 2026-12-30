@@ -80,8 +80,9 @@ jobs:
       - name: Show the proposed lockfile patch without pushing changes
         run: |
           set -euo pipefail
+          sed -i 's/vllm==0.35.0/vllm==0.36.0/' training/serving/pyproject.toml
           for env in serving; do
-            args=(--upgrade-package 'transformers>=5.25.0,<5.26.0')
+            args=(--upgrade-package 'transformers==5.27.1')
             if [[ "$env" == serving ]]; then
               args+=(--upgrade-package 'dnspython>=2.9.2')
             fi
