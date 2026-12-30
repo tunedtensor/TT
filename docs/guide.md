@@ -237,4 +237,9 @@ the remaining steps toward the full conversational product promise.
 TT is community-driven. Bug reports, model and hardware compatibility
 results, documentation fixes and pull requests are welcome at
 [github.com/tunedtensor/TT](https://github.com/tunedtensor/TT).
-Run `npm run check` before opening a pull request.
+For security concerns, use [private reporting](../SECURITY.md). For other
+changes, discuss substantial proposals in an issue first. Create a branch
+in your fork, add tests for changed behaviour and run `npm run check`.
+Open a pull request against `main` with a summary, test results and any
+changes to data access or permissions. Use synthetic examples. Respond to
+maintainer feedback and resolve failing checks before merge.

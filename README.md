@@ -36,4 +36,4 @@ Open `tunedtensor.json` and replace the prompt, labels, criteria and examples
 with your own. Preview the run with `tt pipeline run --dry-run`.
 When you're ready, run `tt pipeline run` to train and evaluate.
 
-[User guide](docs/guide.md) · [Community specs](https://github.com/tunedtensor/community-specs) · [Contributing](docs/guide.md#contributing) · [Apache 2.0](https://github.com/tunedtensor/TT/blob/main/LICENSE)
+[User guide](docs/guide.md) · [Security and package verification](https://github.com/tunedtensor/TT/blob/main/SECURITY.md) · [Community specs](https://github.com/tunedtensor/community-specs) · [Contributing](docs/guide.md#contributing) · [Apache 2.0](https://github.com/tunedtensor/TT/blob/main/LICENSE)

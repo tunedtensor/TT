@@ -3,7 +3,13 @@ dist/
 windows-dist/
 *.tsbuildinfo
 .env
-.env.local
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
 .tt-local/
 .tt-foundation-runs/
 .tuned-tensor/
