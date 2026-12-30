@@ -1,5 +1,7 @@
 # <img src="https://tunedtensor.com/tt-192.png" width="36" height="36" alt=""> TT
 
+[![OpenSSF Baseline assessment status](https://www.bestpractices.dev/projects/19051/baseline)](https://www.bestpractices.dev/en/projects/19051/baseline-1)
+
 TT is an open-source CLI for training small models on your own hardware.
 
 If you route support tickets by hand, you already have training data.
