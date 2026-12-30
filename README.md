@@ -1,5 +1,7 @@
 # <img src="https://tunedtensor.com/tt-192.png" width="36" height="36" alt=""> TT
 
+[![OpenSSF Baseline assessment status](https://www.bestpractices.dev/projects/19051/baseline)](https://www.bestpractices.dev/en/projects/19051/baseline-1)
+
 TT is an open-source CLI for training small models on your own hardware.
 
 If you route support tickets by hand, you already have training data.
@@ -36,4 +38,4 @@ Open `tunedtensor.json` and replace the prompt, labels, criteria and examples
 with your own. Preview the run with `tt pipeline run --dry-run`.
 When you're ready, run `tt pipeline run` to train and evaluate.
 
-[User guide](docs/guide.md) · [Community specs](https://github.com/tunedtensor/community-specs) · [Contributing](docs/guide.md#contributing) · [Apache 2.0](https://github.com/tunedtensor/TT/blob/main/LICENSE)
+[User guide](docs/guide.md) · [Security and package verification](https://github.com/tunedtensor/TT/blob/main/SECURITY.md) · [Community specs](https://github.com/tunedtensor/community-specs) · [Contributing](docs/guide.md#contributing) · [Apache 2.0](https://github.com/tunedtensor/TT/blob/main/LICENSE)
