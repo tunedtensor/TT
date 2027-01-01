@@ -38,4 +38,14 @@ Open `tunedtensor.json` and replace the prompt, labels, criteria and examples
 with your own. Preview the run with `tt pipeline run --dry-run`.
 When you're ready, run `tt pipeline run` to train and evaluate.
 
-[User guide](docs/guide.md) · [Security and package verification](https://github.com/tunedtensor/TT/blob/main/SECURITY.md) · [Community specs](https://github.com/tunedtensor/community-specs) · [Contributing](docs/guide.md#contributing) · [Apache 2.0](https://github.com/tunedtensor/TT/blob/main/LICENSE)
+[User guide](docs/guide.md) · [Security and package verification](https://github.com/tunedtensor/TT/blob/main/SECURITY.md) · [Community specs](https://github.com/tunedtensor/community-specs) · [Apache 2.0](https://github.com/tunedtensor/TT/blob/main/LICENSE)
+
+## Contribute
+
+Help make local model training and evaluation better for everyone.
+
+- [Good first issues](https://github.com/tunedtensor/TT/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) — small fixes, documentation and tests.
+- [Help wanted](https://github.com/tunedtensor/TT/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) — hardware, model and platform compatibility.
+- [Contribution guide](CONTRIBUTING.md) — setup, code map, tests and pull requests.
+
+No GPU or API key is needed for most starter tasks.
