@@ -24,16 +24,17 @@ class Server(http.client.HTTPConnection):
         self.sock.connect(self.host)
 
 
-def request(address, payload=None):
+def request(address, payload=None, path="/completion"):
     connection = Server(address, timeout=900)
     try:
         if payload is None:
-            connection.request("GET", "/health")
+            path = "/health"
+            connection.request("GET", path)
         else:
-            connection.request("POST", "/completion", json.dumps(payload), {"Content-Type": "application/json"})
+            connection.request("POST", path, json.dumps(payload), {"Content-Type": "application/json"})
         response = connection.getresponse()
         if response.status != 200:
-            raise RuntimeError(f"llama-server returned HTTP {response.status}")
+            raise RuntimeError(f"llama-server returned HTTP {response.status} on {path}")
         return json.loads(response.read())
     finally:
         connection.close()
