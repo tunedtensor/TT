@@ -6,7 +6,16 @@
 
 Include the TT version, install method, operating system, affected command, expected and observed behaviour, and potential impact. Use a minimal synthetic example. Remove credentials, prompts, records, model weights, cloud identifiers, local paths and private logs. If a credential has been exposed, revoke or rotate it with the issuer.
 
-We prioritise fixes for the latest stable version. Reports about older versions and pre-releases are welcome. Maintainers can discuss impact, mitigations, disclosure timing and credit with you through the private report.
+We support the latest stable release until its successor ships. Older versions
+then stop receiving security updates. We welcome reports about all versions.
+See the [support, access and remediation policy](docs/security-policy.md) and
+[threat model](docs/security-review.md).
+
+## Coordinated disclosure
+
+We aim to acknowledge private reports within five working days. The maintainer checks which versions and configurations are affected, agrees on a private update schedule with the reporter and coordinates a fix or mitigation with affected upstream projects. We aim to publish when a fix is available. If users face immediate harm, we may publish protective steps sooner. We will discuss delays and credit with the reporter before publication.
+
+We publish confirmed vulnerabilities in [GitHub Security Advisories](https://github.com/tunedtensor/TT/security/advisories) and link them in the [release notes](https://github.com/tunedtensor/TT/releases). Each notice should identify affected versions, how to check exposure, impact, workarounds, fixed versions and any CVE. We omit private reports and identifying details unless the reporter agrees.
 
 ## Report an ordinary bug
 
@@ -33,12 +42,24 @@ npm audit --omit=dev --audit-level=high
 
 Check any failures before using the package. Provenance identifies the source and build process. A clean dependency audit covers known advisories in the audited dependency tree only.
 
+### Verify Windows downloads
+
+For releases with GitHub attestations, use a current GitHub CLI before running the installer. Set `$tag` to the exact published tag and `$file` to the path of the downloaded asset in PowerShell. Repeat for the checksum and any WinGet archive.
+
+```powershell
+gh attestation verify "$file" --repo tunedtensor/TT --signer-workflow tunedtensor/TT/.github/workflows/publish.yml --source-ref "refs/tags/$tag"
+```
+
+If verification fails, stop and check the repository, tag and file. Older downloads may lack attestations. This check links the bytes to the release workflow. It does not provide an Authenticode signature.
+
 ## Review the controls
 
-See the [OpenSSF Level 1 evidence](docs/security-baseline.md). To exercise approval, workspace and SSH safeguards locally after [development setup](docs/testing.md), run the following tests.
+See the [security assessment](docs/security-review.md) and [OpenSSF Level 1 evidence](docs/security-baseline.md). To exercise approval, workspace and SSH safeguards locally after [development setup](docs/testing.md), run the following tests.
 
 ```sh
 npm run test:cli -- src/__tests__/agent-approval.test.ts src/__tests__/agent-command-action.test.ts src/__tests__/gpu-executor.test.ts
 ```
 
 These tests use fixtures. They do not verify your provider, cloud account or deployed host.
+
+Maintainers must scope the npm publishing token to this package and expose it only to the publish step. Prefer trusted publishing when configured. Review GitHub organisation and npm owners together.

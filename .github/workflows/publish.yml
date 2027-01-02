@@ -8,7 +8,17 @@ permissions:
   contents: read
 
 jobs:
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/security
+
   windows:
+    needs: security
     uses: ./.github/workflows/windows.yml
 
   package:
@@ -35,6 +45,7 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           package_version="$(node -p "require('./package.json').version")"
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || exit 1
           tag_version="${RELEASE_TAG#v}"
           if [ "$package_version" != "$tag_version" ]; then
             echo "Release tag '${RELEASE_TAG}' does not match package.json version '${package_version}'."
@@ -50,6 +61,12 @@ jobs:
           mkdir npm-dist
           npm pack --ignore-scripts --pack-destination npm-dist
           mv npm-dist/*.tgz npm-dist/cli.tgz
+          python3 -B .github/actions/security/inventory.py npm-dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: npm-sbom
+          path: npm-dist/*.cdx.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: npm-package
@@ -57,8 +74,30 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  windows-provenance:
+    needs: [windows, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: windows-release-assets
+          path: windows-dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: npm-sbom
+          path: windows-dist
+      - name: Attest both SBOMs, the installer, checksum and any WinGet archive
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: 'windows-dist/*'
+          create-storage-record: false
+
   publish:
-    needs: package
+    needs: windows-provenance
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -86,7 +125,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: windows-package
+          name: windows-release-assets
+          path: windows-dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: npm-sbom
           path: windows-dist
       - name: Attach tested Windows installer and WinGet manifests
         env:
@@ -95,9 +138,4 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
-          cd windows-dist
-          if [ -d manifests ]; then
-            zip -r winget-manifests.zip manifests
-            gh release upload "$RELEASE_TAG" winget-manifests.zip
-          fi
-          gh release upload "$RELEASE_TAG" ./*.exe ./*.sha256
+          gh release upload "$RELEASE_TAG" windows-dist/*

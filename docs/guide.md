@@ -234,12 +234,12 @@ the remaining steps toward the full conversational product promise.
 
 ## Contributing
 
-TT is community-driven. Bug reports, model and hardware compatibility
-results, documentation fixes and pull requests are welcome at
-[github.com/tunedtensor/TT](https://github.com/tunedtensor/TT).
-For security concerns, use [private reporting](../SECURITY.md). For other
-changes, discuss substantial proposals in an issue first. Create a branch
-in your fork, add tests for changed behaviour and run `npm run check`.
-Open a pull request against `main` with a summary, test results and any
-changes to data access or permissions. Use synthetic examples. Respond to
-maintainer feedback and resolve failing checks before merge.
+Bug reports, model and hardware compatibility results, documentation fixes and
+pull requests are welcome. Start with the [contribution guide](../CONTRIBUTING.md)
+for starter issues, development setup, testing, code map and review steps.
+
+Every major change must add or update automated tests in the same pull request.
+Cover the expected result and a failure or boundary case, and report platform gaps.
+Follow the [security policy](security-policy.md) before requesting access,
+merging changes or publishing a release. For security concerns, use
+[private reporting](../SECURITY.md#report-a-security-concern).

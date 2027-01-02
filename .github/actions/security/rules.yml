@@ -1,0 +1,35 @@
+rules:
+  - id: tls-verification-disabled
+    languages: [javascript, typescript]
+    message: Verify certificates on outbound connections.
+    severity: ERROR
+    pattern-either:
+      - pattern: '({..., rejectUnauthorized: false, ...})'
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+  - id: runtime-code-from-user-input
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Parse untrusted data rather than evaluating it as code.
+    mode: taint
+    pattern-sources:
+      - pattern: process.argv
+      - pattern: location.search
+      - pattern: window.location.hash
+    pattern-sinks:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+  - id: insecure-python-client
+    languages: [python]
+    severity: ERROR
+    message: Verify TLS certificates when downloading data or models.
+    pattern-either:
+      - pattern: requests.$METHOD(..., verify=False, ...)
+      - pattern: httpx.$METHOD(..., verify=False, ...)
+      - pattern: ssl._create_unverified_context(...)
+  - id: unsafe-model-input
+    languages: [python]
+    severity: ERROR
+    message: Use safe YAML parsing and weights-only loading for model inputs.
+    pattern-either:
+      - pattern: yaml.unsafe_load(...)
+      - pattern: torch.load(..., weights_only=False, ...)

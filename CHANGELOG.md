@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+### Security
+
+- Publish signed CycloneDX inventories with releases. Document [support windows,
+  credential handling and remediation deadlines](docs/security-policy.md).
+- Run dependency, licence, malware and static checks in CI and before packaging.
+- Update the four locked Python environments to Transformers 5.27.1. Upgrade
+  serving to vLLM 0.36.0 and dnspython 2.9.2 to remove the old orjson dependency
+  and address dependency advisories. The next serving launch uses a fresh cache.
+
+## [0.38.1] - 2026-12-30
+
+### Changed
+
+- Load Qwen3.5 INT4 embeddings in smaller chunks to reduce peak memory use.
+- Reuse attention keys and values during foundation generation and reinforcement learning rollouts. When the context window slides, the decoder recomputes the full window.
+
+### Security
+
+- Publish the tested npm archive with provenance in a separate job. The packaging and test jobs have no npm publishing credentials.
+- Add GitHub attestations for the Windows installer, checksum and WinGet archive. See [how to verify downloads](SECURITY.md#verify-windows-downloads).
+
 ## [0.38.0] - 2026-12-26
 
 ### Added

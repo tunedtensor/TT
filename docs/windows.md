@@ -148,5 +148,7 @@ For each stable release:
 
 No catalog PR is opened by the release workflow. Keep the installer AppId and
 manifest ProductCode stable so upgrades and uninstall identify the same app.
-Release assets must remain immutable; regenerate checksums/manifests after any
-signing step if signing is added to the release process.
+The release workflow attests the exact Windows files before npm publication.
+[Verify each asset](../SECURITY.md#verify-windows-downloads) before use.
+Keep published files immutable. Any future Authenticode signing must happen
+before generating checksums and manifests.
