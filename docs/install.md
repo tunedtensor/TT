@@ -51,10 +51,16 @@ Upgrade later with `tt upgrade`. Uninstall with `npm uninstall -g @tuned-tensor/
 ## Requirements
 
 Node.js 22.19.0 or newer is required. Training additionally needs
-[`uv`](https://docs.astral.sh/uv/) locally and a supported NVIDIA CUDA host,
+[`uv`](https://docs.astral.sh/uv/) locally. Decision training can run on CPU or
+supported Apple MPS, subject to the platform and runtime checks described in the
+[hardware matrix](hardware.md) and [decision model guide](local-runtime/decision.md).
+LLM fine-tuning and foundation training require a supported NVIDIA CUDA host,
 either local or [in your AWS account](local-runtime/aws-gpu.md). The laptop
-does not need a GPU when `gpu` is configured. The locked Python runner ships
-with the npm package and is prepared on first use.
+does not need a GPU when `gpu` is configured. Native Windows end-to-end
+training is not yet certified, and Intel macOS and Windows ARM64 lack
+compatible packaged PyTorch wheels; see the [hardware matrix](hardware.md) for
+current platform limits. The locked Python runner ships with the npm package
+and is prepared on first use.
 
 ## Run from source
 
