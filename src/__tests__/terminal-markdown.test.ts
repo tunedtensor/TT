@@ -50,4 +50,29 @@ describe("StreamingTerminalMarkdown", () => {
     expect(renderer.flush()).toBe("Safe answer");
     expect(renderer.flush()).toBe("");
   });
+
+  it("clears unfinished text and open code fences on reset", () => {
+    const originalLevel = chalk.level;
+    chalk.level = 3;
+    try {
+      const renderer = new StreamingTerminalMarkdown();
+      expect(renderer.push("Unfinished line")).toBe("");
+      renderer.reset();
+      expect(renderer.flush()).toBe("");
+
+      expect(renderer.push("```ts\nunfinished inside fence")).toBe("\n");
+      renderer.reset();
+
+      const output = renderer.push("**Fresh response**\n");
+      const plain = stripVTControlCharacters(output);
+      expect(output).toContain("\u001b[1m");
+      expect(plain).toBe("Fresh response\n");
+      expect(plain).not.toContain("unfinished");
+      expect(plain).not.toContain("**");
+      expect(plain).not.toMatch(/^\s{2}/);
+      expect(renderer.flush()).toBe("");
+    } finally {
+      chalk.level = originalLevel;
+    }
+  });
 });
